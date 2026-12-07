@@ -3211,4 +3211,133 @@ body.print-all .fab-link{display:none !important;}
   });
 })();
 </script>
+<!-- ===== Kohinoor AI Assistant (sheet answers + web research) ===== -->
+<style>
+#kaBtn{position:fixed;right:190px;bottom:22px;z-index:90;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:none;border-radius:22px;background:linear-gradient(135deg,#c81e2c,#8f0f1c);color:#fff;font:700 13px Calibri,'Segoe UI',Arial,sans-serif;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+#kaPanel{position:fixed;right:22px;bottom:74px;z-index:95;width:400px;max-width:calc(100vw - 16px);height:580px;max-height:calc(100vh - 90px);display:none;flex-direction:column;background:#fff;border:1px solid #cdd0d6;border-radius:14px;box-shadow:0 22px 46px rgba(0,0,0,.28);overflow:hidden;font:14px/1.4 Calibri,'Segoe UI',Arial,sans-serif;color:#1b1c1f}
+#kaPanel.open{display:flex}
+#kaHead{background:linear-gradient(135deg,#26272b,#0f1012);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+#kaHead small{display:block;opacity:.7;font-size:11px}
+#kaHead button{background:none;border:none;color:#fff;font-size:22px;cursor:pointer}
+#kaMsgs{flex:1;overflow:auto;padding:12px;background:#f1f2f4;display:flex;flex-direction:column;gap:8px}
+.kaM{max-width:88%;padding:9px 12px;border-radius:12px;word-wrap:break-word}
+.kaM.u{align-self:flex-end;background:#c81e2c;color:#fff}
+.kaM.b{align-self:flex-start;background:#fff;border:1px solid #e3e4e8}
+.kaM a{color:#8f0f1c}.kaM.u a{color:#fff}
+.kaM .ln{margin:3px 0}.kaM .src{font-size:11.5px;color:#55575c;margin-top:6px}
+.kaChips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;background:#f1f2f4}
+.kaChips span,.kaWeb{border:1px solid #cdd0d6;background:#fff;border-radius:16px;padding:4px 10px;font-size:12px;cursor:pointer;display:inline-block}
+.kaChips span:hover,.kaWeb:hover{border-color:#c81e2c;color:#8f0f1c}
+#kaForm{display:flex;gap:8px;padding:10px;border-top:1px solid #e3e4e8;background:#fff}
+#kaIn{flex:1;border:1px solid #cdd0d6;border-radius:20px;padding:9px 14px;font:inherit;outline:none}
+#kaIn:focus{border-color:#c81e2c}
+#kaSend{border:none;border-radius:20px;background:#c81e2c;color:#fff;padding:0 16px;font-weight:700;cursor:pointer}
+@media(max-width:920px){#kaBtn{right:64px;bottom:14px;width:42px;padding:0;justify-content:center}#kaBtn span{display:none}#kaPanel{right:8px;bottom:64px}}
+@media print{#kaBtn,#kaPanel{display:none!important}}
+</style>
+<button id="kaBtn" aria-label="Ask AI"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></svg><span>Ask AI</span></button>
+<div id="kaPanel"><div id="kaHead"><div><b>Kohinoor Assistant</b><small>AI assistant · directory data + live web research</small></div><button id="kaX" aria-label="Close">×</button></div>
+<div id="kaMsgs"></div><div class="kaChips" id="kaChips"></div>
+<form id="kaForm"><input id="kaIn" placeholder="Ask about prices, units, possession, contacts…" autocomplete="off"><button id="kaSend">Send</button></form></div>
+<script>
+(function(){
+/* ====== SETTINGS ======
+ AI_ENDPOINT: paste your deployed Cloudflare Worker URL (see claude-proxy-worker.js) for full AI + live Google-style web search.
+ Leave empty to use the built-in directory search + free Wikipedia/DuckDuckGo lookup. Never put an API key in this file. */
+var AI_ENDPOINT='https://kohinoor-ai.yourname.workers.dev';
+/* AI_FIRST=false: directory questions are answered instantly from the page (saves your free AI quota); AI/web is used for everything else. true = always ask the AI. */
+var AI_FIRST=false;
+if(typeof PROJECTS==='undefined')return;
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var norm=function(s){return String(s||'').toLowerCase().replace(/[^a-z0-9.₹ ]+/g,' ').replace(/\s+/g,' ').trim()};
+var STOP='the a an of in on at for to is are me my tell about what which who how much does do give show list any with and or kohinoor please can you i it its this that there have has'.split(' ');
+var tok=function(s){return norm(s).split(' ').filter(function(w){return w&&STOP.indexOf(w)<0})};
+var flat=function(x){return Array.isArray(x)?x.map(flat).join('; '):(x&&typeof x==='object')?Object.keys(x).map(function(k){return flat(x[k])}).join(' '):String(x==null?'':x)};
+function G(n){try{return eval(n)}catch(e){return undefined}}
+function U(p){var s=G('store');return(s&&s.units&&Array.isArray(s.units[p.id]))?s.units[p.id]:(p.units||[])}
+function C(p){var s=G('store');return(s&&s.contacts&&Array.isArray(s.contacts[p.id]))?s.contacts[p.id]:(p.contacts||[])}
+function offer(p){var o=G('OFFERS');return o&&o[p.id]?'10-90 ICICI Scheme: 10% now, 90% after '+o[p.id]:''}
+function link(p){var u=G('PROJECT_URLS'),b=G('BROCHURES')||{},f=G('BROCHURE_FOLDER');var o=[];if(u&&u[p.id])o.push('<a target="_blank" rel="noopener" href="'+esc(u[p.id])+'">Website</a>');var h=b[p.id]||f;if(h)o.push('<a target="_blank" rel="noopener" href="'+esc(h)+'">Brochure</a>');return o.join(' · ')}
+function pv(s){var m=String(s).replace(/,/g,'').match(/([\d.]+)\s*(cr|crore|lac|lakh|l)/i);return m?+m[1]*(/^c/i.test(m[2])?1e7:1e5):0}
+function bhk(t){var m=String(t).match(/(\d(?:\.\d)?)\s*bhk/i);return m?parseFloat(m[1]):0}
+function money(n){return n>=1e7?'₹'+(n/1e7).toFixed(2).replace(/\.?0+$/,'')+' Cr':'₹'+Math.round(n/1e5)+' Lacs'}
+function ln(h){return'<div class="ln">'+h+'</div>'}
+var GEN=['kohinoor','by','phase','towers','tower','business','world','1','2'],LOCX=['pune','pimpri','chinchwad','road','near','east','west','city'];
+function locTok(p){return tok(p.location).filter(function(w){return LOCX.indexOf(w)<0&&w.length>2})}
+function pick(q){var t=tok(q),sc=P_().map(function(p){var s=0,nt=tok(p.name);nt.forEach(function(w){if(t.indexOf(w)>=0)s+=GEN.indexOf(w)>=0?1:3});locTok(p).forEach(function(w){if(t.indexOf(w)>=0)s+=2});if(/phase\s*([12])/.test(norm(q))&&/phase/.test(norm(p.name))){s+=norm(p.name).indexOf('phase '+RegExp.$1)>=0?2:-2}return{p:p,s:s}});var top=Math.max.apply(0,sc.map(function(x){return x.s}));if(top<3)return[];return sc.filter(function(x){return x.s>=top}).map(function(x){return x.p}).slice(0,3)}
+function P_(){return PROJECTS}
+var F={price:/price|cost|rate|budget|pricing|rupee|₹/,area:/area|carpet|sq ?ft|size/,config:/bhk|config|unit|flat|types?/,poss:/possession|ready|handover|deliver|completion/,rera:/rera/,amen:/amenit|facilit|club|pool|gym|garden/,usp:/usp|why|highlight|feature|special|advantage|benefit|pitch/,near:/nearby|near|distance|school|hospital|mall|metro|airport|connect|landmark|it park/,contact:/contact|phone|number|call|head|gre|site|cluster|manager|reach|who/,offer:/offer|scheme|10 ?90|icici|payment plan|discount/,brochure:/brochure|pdf|link|website|url/,spec:/tower|floor|land|acre|maintenance|launch|spec/};
+function fields(q){var n=norm(q),o={};Object.keys(F).forEach(function(k){if(F[k].test(n))o[k]=1});return o}
+function unitsH(p,f){var u=U(p);if(!u.length)return ln('<b>Pricing:</b> on request (no unit-wise price in the directory).');var b=(norm(f._q).match(/(\d(?:\.\d)?)\s*bhk/)||[])[1];if(b)u=u.filter(function(x){return bhk(x.type)==+b});return ln('<b>Units, carpet area &amp; price</b>')+u.map(function(x){return ln('• '+esc(x.type)+' · '+esc(x.area)+' · <b>'+esc(x.price)+'</b>'+(x.available?' · '+esc(x.available)+' available':''))}).join('')}
+function contactsH(p,q){var c=C(p),r=norm(q);['cluster head','site head','gre'].forEach(function(k){if(r.indexOf(k)>=0)c=c.filter(function(x){return norm(x.role).indexOf(k)>=0})});return ln('<b>Contacts</b>')+c.map(function(x){return ln('• '+esc(x.role)+': '+esc(x.name||'')+' — <a href="tel:'+esc(x.phone)+'">'+esc(x.phone)+'</a>')}).join('')}
+function nearH(p,q){var t=tok(q),n=p.nearby||[],hit=n.filter(function(g){return t.some(function(w){return norm(g.category).indexOf(w)>=0})});if(hit.length)n=hit;return ln('<b>Nearby</b>')+n.map(function(g){return ln(esc(g.category)+': '+g.items.map(function(i){return esc(i.name)+' ('+esc(i.distance)+')'}).join('; '))}).join('')}
+function proj(p,q){var f=fields(q);f._q=q;var o=[ln('<b>'+esc(p.name)+'</b> · '+esc(p.category)+' · '+esc(p.location))],any=0,sp=p.specs||{};
+if(f.price||f.area||f.config){any=1;o.push(unitsH(p,f))}
+if(f.poss){any=1;o.push(ln('<b>Possession:</b> '+esc(p.possession||'n/a')))}
+if(f.rera){any=1;o.push(ln('<b>RERA:</b> '+esc(p.rera||'n/a')))}
+if(f.offer){any=1;o.push(ln(offer(p)||'No special scheme listed for this project.'))}
+if(f.spec){any=1;o.push(Object.keys(sp).filter(function(k){return sp[k]}).map(function(k){return ln('<b>'+esc(k)+':</b> '+esc(sp[k]))}).join(''))}
+if(f.amen){any=1;o.push(ln('<b>Amenities:</b> '+esc((p.amenities||[]).join(', '))))}
+if(f.usp){any=1;o.push(ln('<b>Why choose:</b>')+(p.usps||[]).map(function(u){return ln('• '+esc(u))}).join(''))}
+if(f.near){any=1;o.push(nearH(p,q))}
+if(f.contact){any=1;o.push(contactsH(p,q))}
+if(f.brochure){any=1;o.push(ln(link(p)))}
+if(!any){o.push(ln('Possession: '+esc(p.possession||'n/a')+' · RERA: '+esc(p.rera||'n/a')));if(sp.Configuration)o.push(ln('Configuration: '+esc(sp.Configuration)));o.push(unitsH(p,f));if(offer(p))o.push(ln(offer(p)));o.push(ln(link(p)));o.push(ln('<i>Ask for amenities, nearby places, contacts, USPs or the offer.</i>'))}
+return o.join('')}
+function listAll(arr){return arr.map(function(p){return ln('• <b>'+esc(p.name)+'</b> — '+esc(p.category)+', '+esc(p.location))}).join('')}
+function search(q){var n=norm(q),m,max=0,min=0;
+m=n.match(/(?:under|below|within|upto|up to|less than|max|budget)\s*₹?\s*([\d.]+)\s*(cr|crore|crores|lac|lacs|lakh|lakhs|l)\b/);if(m)max=pv(m[1]+' '+m[2]);
+m=n.match(/(?:above|over|more than|min|minimum|starting)\s*₹?\s*([\d.]+)\s*(cr|crore|crores|lac|lacs|lakh|lakhs|l)\b/);if(m)min=pv(m[1]+' '+m[2]);
+var b=(n.match(/(\d(?:\.\d)?)\s*bhk/)||[])[1],rows=[];
+P_().forEach(function(p){U(p).forEach(function(u){var v=pv(u.price);if(!v)return;if(max&&v>max)return;if(min&&v<min)return;if(b&&bhk(u.type)!=+b)return;rows.push({p:p,u:u,v:v})})});
+return{rows:rows.sort(function(a,b){return a.v-b.v}),max:max,min:min,b:b}}
+function team(q){var n=norm(q);var t=G('TEAM_CONTACTS')||[];var h=t.filter(function(x){return n.split(' ').some(function(w){return w.length>2&&norm(x.role+' '+x.name).indexOf(w)>=0&&STOP.indexOf(w)<0&&['head','team','sales','portal'].indexOf(w)<0})});return h}
+function local(q){var n=norm(q),ps=pick(q),f=fields(q);
+if(/^(hi|hello|hey|namaste|help)\b/.test(n))return{h:ln('Hi! Ask me about any Kohinoor project — prices, unit sizes, possession, RERA, amenities, nearby places, offers or contacts. If it\'s not in this directory I\'ll search the web.')};
+if(ps.length)return{h:ps.map(function(p){return proj(p,q)}).join('<hr style="border:0;border-top:1px solid #e3e4e8;margin:8px 0">')};
+var tm=/crm|marketing|sourcing|reception|sada sukhi|helpline|team contact|toll/.test(n)?team(q):[];
+if(tm.length)return{h:ln('<b>Team contacts</b>')+tm.map(function(x){return ln('• '+esc(x.role)+(x.name?': '+esc(x.name):'')+' — <a href="tel:'+esc(x.phone)+'">'+esc(x.phone)+'</a>')}).join('')};
+if(/how many|list|all projects|every project|projects (do|are)|portfolio/.test(n)&&!/price|bhk|cost/.test(n))return{h:ln('<b>'+P_().length+' projects</b>')+listAll(P_())};
+if(/commercial|office/.test(n))return{h:ln('<b>Commercial projects</b>')+listAll(P_().filter(function(p){return p.category=='Commercial'}))};
+if(/residential|flat|apartment|home/.test(n)&&!/bhk|price|cost|under|below/.test(n)&&!f.contact)return{h:ln('<b>Residential projects</b>')+listAll(P_().filter(function(p){return p.category=='Residential'}))};
+if(/offer|scheme|10 ?90|icici/.test(n)){var o=P_().filter(offer);return{h:ln('<b>10-90 ICICI scheme projects</b>')+o.map(function(p){return ln('• '+esc(p.name)+' — '+esc(offer(p).replace('10-90 ICICI Scheme: ','')))}).join('')}}
+if(/\b(20[2-4]\d)\b/.test(n)||/ready|immediate/.test(n)){var y=(n.match(/\b(20[2-4]\d)\b/)||[])[1],r=P_().filter(function(p){return y?String(p.possession).indexOf(y)>=0:/ready|immediate/i.test(p.possession)});if(r.length)return{h:ln('<b>Possession '+(y||'ready')+'</b>')+r.map(function(p){return ln('• '+esc(p.name)+' — '+esc(p.possession))}).join('')}}
+var s=search(q),wantP=/price|cost|cheap|afford|lowest|costly|expensive|highest|premium|under|below|above|over|budget|bhk|lac|crore|\bcr\b/.test(n);
+if(wantP&&s.rows.length){var cheap=/cheap|lowest|afford|minimum|least|starting/.test(n),dear=/costl|expensive|highest|premium|maximum|most/.test(n),r=s.rows;if(cheap)r=r.slice(0,5);else if(dear)r=r.slice(-5).reverse();else r=r.slice(0,15);return{h:ln('<b>'+(cheap?'Most affordable':dear?'Premium':'Matching')+(s.b?' '+s.b+' BHK':'')+' options'+(s.max?' under '+money(s.max):'')+(s.min?' above '+money(s.min):'')+'</b>')+r.map(function(x){return ln('• <b>'+esc(x.p.name)+'</b> — '+esc(x.u.type)+' · '+esc(x.u.area)+' · <b>'+esc(x.u.price)+'</b>')}).join('')}}
+if(wantP&&(s.max||s.min||s.b))return{h:ln('No units in the directory match that budget/type.')};
+var t=tok(q),lp=P_().filter(function(p){return locTok(p).some(function(w){return t.indexOf(w)>=0})});
+if(lp.length&&!f.near)return{h:ln('<b>Projects in that area</b>')+listAll(lp)};
+/* full-text fallback */
+var best=null,bs=0;P_().forEach(function(p){var txt=norm(flat([p.name,p.location,p.specs,p.usps,p.amenities,p.nearby,C(p)])),sc=0;t.forEach(function(w){if(w.length>2&&txt.indexOf(w)>=0)sc++});if(sc>bs){bs=sc;best=p}});
+if(best&&t.length&&bs>=Math.max(2,Math.ceil(t.length*.6)))return{h:proj(best,q)};
+return null}
+/* ---- web research ---- */
+function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>').replace(/(https?:\/\/[^\s<)]+)/g,'<a target="_blank" rel="noopener" href="$1">$1</a>')}
+function digest(){return P_().map(function(p){var sp=p.specs||{};return[p.name+' ('+p.category+', '+p.location+')','Possession '+p.possession+'; RERA '+p.rera,Object.keys(sp).filter(function(k){return sp[k]}).map(function(k){return k+': '+sp[k]}).join('; '),'Units: '+U(p).map(function(u){return u.type+' '+u.area+' '+u.price+(u.available?' ('+u.available+' avail)':'')}).join(' | '),offer(p),'Contacts: '+C(p).map(function(c){return c.role+' '+c.name+' '+c.phone}).join('; '),'USPs: '+(p.usps||[]).join('; '),'Amenities: '+(p.amenities||[]).join(', '),'Nearby: '+(p.nearby||[]).map(function(g){return g.category+' '+g.items.map(function(i){return i.name+' '+i.distance}).join(', ')}).join('; ')].filter(Boolean).join('\n')}).join('\n\n')+'\n\nTEAM CONTACTS: '+(G('TEAM_CONTACTS')||[]).map(function(c){return c.role+' '+c.name+' '+c.phone}).join('; ')}
+function gl(q){return'<a target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(q)+'">Search on Google</a>'}
+function jf(u){return fetch(u).then(function(r){return r.json()})}
+function web(q,hist){
+if(AI_ENDPOINT)return fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,history:hist.slice(-6),context:digest()})}).then(function(r){return r.json()}).then(function(d){if(!d.answer)throw 0;return md(d.answer)+((d.sources||[]).length?'<div class="src">Sources: '+d.sources.slice(0,4).map(function(s){return'<a target="_blank" rel="noopener" href="'+esc(s.url)+'">'+esc(s.title||s.url)+'</a>'}).join(' · ')+'</div>':'<div class="src">'+gl(q)+'</div>')});
+var e=encodeURIComponent(q);
+return Promise.all([jf('https://api.duckduckgo.com/?q='+e+'&format=json&no_html=1&skip_disambig=1').catch(function(){return{}}),jf('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+e+'&gsrlimit=2&prop=extracts&exintro=1&explaintext=1&exsentences=3&format=json&origin=*').catch(function(){return{}})]).then(function(r){var o=[],d=r[0]||{},w=((r[1]||{}).query||{}).pages;
+if(d.AbstractText)o.push(ln(esc(d.AbstractText)+(d.AbstractURL?' <a target="_blank" rel="noopener" href="'+esc(d.AbstractURL)+'">Source</a>':'')));
+if(w)Object.keys(w).map(function(k){return w[k]}).sort(function(a,b){return a.index-b.index}).forEach(function(x){if(x.extract)o.push(ln('<b>'+esc(x.title)+':</b> '+esc(x.extract.slice(0,380))+'… <a target="_blank" rel="noopener" href="https://en.wikipedia.org/?curid='+x.pageid+'">Wikipedia</a>'))});
+return(o.length?ln('<b>Not in the directory — from the web:</b>')+o.join(''):ln('I couldn\'t find that in the directory or a quick web lookup.'))+ln(gl(q))})}
+/* ---- UI ---- */
+var box=$('#kaMsgs'),inp=$('#kaIn'),hist=[],started=0;
+function add(h,c){var d=document.createElement('div');d.className='kaM '+c;d.innerHTML=h;box.appendChild(d);box.scrollTop=box.scrollHeight;return d}
+function ask(q){q=q.trim();if(!q)return;add(esc(q),'u');inp.value='';var t=add('Thinking…','b');hist.push({role:'user',content:q});
+var l=null;try{l=local(q)}catch(e){l=null}
+var done=function(h){t.innerHTML=h;hist.push({role:'assistant',content:t.textContent.slice(0,1500)});box.scrollTop=box.scrollHeight};
+if(l&&!(AI_ENDPOINT&&AI_FIRST)){var w=document.createElement('span');w.className='kaWeb';w.textContent='🌐 Search web instead';w.onclick=function(){w.remove();var t2=add('Searching the web…','b');web(q,hist).then(function(h){t2.innerHTML=h}).catch(function(){t2.innerHTML=ln('Web search failed. ')+gl(q)})};done(l.h);t.appendChild(w);return}
+t.textContent=AI_ENDPOINT?'Thinking…':'Searching the web…';web(q,hist).then(done).catch(function(){done(l?ln('<i>AI is offline — answering from the directory:</i>')+l.h:ln('I couldn\'t reach the web service right now. ')+gl(q))})}
+function open(){$('#kaPanel').classList.add('open');if(!started){started=1;add('Hi! I can answer anything from this directory — prices, unit sizes, possession, RERA, amenities, nearby places, offers and contacts — and I\'ll research the web for anything else.','b');['Cheapest 2 BHK','2 BHK under 1 Cr','Avantara price list','Projects in Wakad','Nearest school to Kohinoor Central Park','Who is the CRM contact?'].forEach(function(s){var c=document.createElement('span');c.textContent=s;c.onclick=function(){ask(s)};$('#kaChips').appendChild(c)})}setTimeout(function(){inp.focus()},50)}
+$('#kaBtn').onclick=function(){$('#kaPanel').classList.contains('open')?$('#kaPanel').classList.remove('open'):open()};
+$('#kaX').onclick=function(){$('#kaPanel').classList.remove('open')};
+$('#kaForm').onsubmit=function(e){e.preventDefault();ask(inp.value)};
+['keydown','keypress','keyup'].forEach(function(ev){inp.addEventListener(ev,function(e){e.stopPropagation()})});
+})();
+</script>
+
 </body></html>
