@@ -1419,7 +1419,7 @@ button,input,select,textarea{font-family:inherit;}
   </main>
 </div>
 
-<a class="fab-link fab-brochures" href="https://drive.google.com/drive/folders/1AhmiWgcMXOEqSiqxT-E7yyGRNtuvAPHV" target="_blank" rel="noopener" title="Brochures &amp; QR Codes">
+<a class="fab-link fab-brochures" href="https://drive.google.com/drive/folders/1_azylW8tuvglGTxzL0hKKsfCRarqdQO4" target="_blank" rel="noopener" title="Brochures &amp; QR Codes">
   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
   <span class="fab-label">Brochures</span>
 </a>
@@ -1735,7 +1735,7 @@ const OFFERS = {
   'kohinoor-woodshire':'2 Years'
 };
 function offerLine(p){ return OFFERS[p.id] ? `10-90 ICICI Scheme: 10% now, 90% after ${OFFERS[p.id]}` : ''; }
-const BROCHURE_FOLDER = 'https://drive.google.com/drive/folders/1AhmiWgcMXOEqSiqxT-E7yyGRNtuvAPHV';
+const BROCHURE_FOLDER = 'https://drive.google.com/drive/folders/1_azylW8tuvglGTxzL0hKKsfCRarqdQO4';
 // Project-wise PDF links: paste a Drive file link as  'project-id': 'https://drive.google.com/file/d/FILE_ID/preview'  (opens the PDF in the browser)
 const BROCHURES = {};
 function brochureIcon(p){
@@ -3321,7 +3321,7 @@ return null}
 function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>').replace(/(https?:\/\/[^\s<)]+)/g,'<a target="_blank" rel="noopener" href="$1">$1</a>')}
 function digest(){return P_().map(function(p){var sp=p.specs||{};return[p.name+' ('+p.category+', '+p.location+')','Possession '+p.possession+'; RERA '+p.rera,Object.keys(sp).filter(function(k){return sp[k]}).map(function(k){return k+': '+sp[k]}).join('; '),'Units: '+U(p).map(function(u){return u.type+' '+u.area+' '+u.price+(u.available?' ('+u.available+' avail)':'')}).join(' | '),offer(p),'Contacts: '+C(p).map(function(c){return c.role+' '+c.name+' '+c.phone}).join('; '),'USPs: '+(p.usps||[]).join('; '),'Amenities: '+(p.amenities||[]).join(', '),'Nearby: '+(p.nearby||[]).map(function(g){return g.category+' '+g.items.map(function(i){return i.name+' '+i.distance}).join(', ')}).join('; ')].filter(Boolean).join('\n')}).join('\n\n')+'\n\nTEAM CONTACTS: '+(G('TEAM_CONTACTS')||[]).map(function(c){return c.role+' '+c.name+' '+c.phone}).join('; ')}
 function gl(q){return'<a target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(q)+'">Search on Google</a>'}
-function yt(q){var s=q.replace(/\b(youtube|videos?|please|show|find|search|link|of|for|me)\b/ig,' ').replace(/\s+/g,' ').trim();if(!/kohinoor/i.test(s))s='Kohinoor '+s;return'<a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent(s)+'">▶ YouTube results: '+esc(s)+'</a>'}
+function yt(q){var s=q.replace(/\b(youtube|videos?|please|show|find|search|link|of|for|me|kohinoor)\b/ig,' ').replace(/\s+/g,' ').trim();return'<a target="_blank" rel="noopener" href="https://www.youtube.com/@kohinoorgrouppuneofficial/search?query='+encodeURIComponent(s)+'">▶ Search the Kohinoor YouTube channel'+(s?': '+esc(s):'')+'</a>'}
 function jf(u){return fetch(u).then(function(r){return r.json()})}
 function web(q,hist){
 if(AI_ENDPOINT)return fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,history:hist.slice(-6),context:digest()})}).then(function(r){return r.json()}).then(function(d){if(!d.answer)throw 0;return md(d.answer)+((d.sources||[]).length?'<div class="src">Sources: '+d.sources.slice(0,4).map(function(s){return'<a target="_blank" rel="noopener" href="'+esc(s.url)+'">'+esc(s.title||s.url)+'</a>'}).join(' · ')+'</div>':'<div class="src">'+gl(q)+'</div>')});
