@@ -3253,7 +3253,7 @@ body.print-all .fab-link{display:none !important;}
 /* ====== SETTINGS ======
  AI_ENDPOINT: paste your deployed Cloudflare Worker URL (see claude-proxy-worker.js) for full AI + live Google-style web search.
  Leave empty to use the built-in directory search + free Wikipedia/DuckDuckGo lookup. Never put an API key in this file. */
-var AI_ENDPOINT='https://claude-proxy-workerjs.iamshivagainwar.workers.dev/';
+var AI_ENDPOINT='https://claude-proxy-workerjs.iamshivagainwar.workers.dev';
 /* AI_FIRST=false: directory questions are answered instantly from the page (saves your free AI quota); AI/web is used for everything else. true = always ask the AI. */
 var AI_FIRST=false;
 /* ====== YOUR VIDEO LINKS (official YouTube channel) ======
@@ -3399,7 +3399,7 @@ var adv=/\b(draft|write|compose|whatsapp|email|pitch|script|compare|comparison|v
 var useAI=!!AI_ENDPOINT&&(AI_FIRST||vid||adv||re||(bro&&!(ps.length&&ps.every(function(p){return bm[p.id]}))));
 if(vid&&!AI_ENDPOINT){done(yt(q));return}
 if(l&&(l.s||!useAI)){var w=document.createElement('span');w.className='kaWeb';w.textContent='🌐 Search web instead';w.onclick=function(){w.remove();var t2=add('Searching the web…','b');web(q,hist).then(function(h){t2.innerHTML=h}).catch(function(){t2.innerHTML=ln('Web search failed. ')+gl(q)})};done(l.h);if(!l.s)t.appendChild(w);if(l.p){lastP=l.p;follow(t,l.p)}return}
-t.innerHTML=AI_ENDPOINT?DOTS:'Searching the web…';web(q,hist).then(function(h){done(vid?h+ln(yt(q)):h)}).catch(function(e){var m=String(e&&e.message||''),why=/failed to fetch|networkerror|load failed/i.test(m)?'Could not connect to the Worker. Check the Worker address in index.html and that ALLOWED_ORIGIN matches this site exactly.':m;var rs=why?'<div class="src">Reason: '+esc(why.slice(0,220))+'</div>':'';done(l?ln('<i>AI is offline — answering from the directory:</i>')+l.h+rs:vid?yt(q):ln('I couldn\'t reach the AI service right now. ')+rs+ln(gl(q)))})}
+t.innerHTML=AI_ENDPOINT?DOTS:'Searching the web…';web(q,hist).then(function(h){done(vid?h+ln(yt(q)):h)}).catch(function(e){var m=String(e&&e.message||''),why=/failed to fetch|networkerror|load failed/i.test(m)?'Could not connect to the Worker. This page is running at '+location.origin+' - that exact address must be in ALLOWED_ORIGIN, and AI_ENDPOINT must be the Worker address.':m;var rs=why?'<div class="src">Reason: '+esc(why.slice(0,220))+'</div>':'';done(l?ln('<i>AI is offline — answering from the directory:</i>')+l.h+rs:vid?yt(q):ln('I couldn\'t reach the AI service right now. ')+rs+ln(gl(q)))})}
 function open(){$('#kaPanel').classList.add('open');if(!started){started=1;add('Hi! Ask me anything about the projects.','b');['Cheapest 2 BHK','2 BHK under 1 Cr','Avantara price list','Projects in Wakad','Nearest school to Kohinoor Central Park','Who is the Marketing contact?'].forEach(function(s){var c=document.createElement('span');c.textContent=s;c.onclick=function(){ask(s)};$('#kaChips').appendChild(c)})}setTimeout(function(){inp.focus()},50)}
 $('#kaBtn').onclick=function(){$('#kaPanel').classList.contains('open')?$('#kaPanel').classList.remove('open'):open()};
 $('#kaX').onclick=function(){$('#kaPanel').classList.remove('open')};
