@@ -3232,13 +3232,23 @@ body.print-all .fab-link{display:none !important;}
 #kaIn{flex:1;border:1px solid #cdd0d6;border-radius:20px;padding:9px 14px;font:inherit;outline:none}
 #kaIn:focus{border-color:#c81e2c}
 #kaSend{border:none;border-radius:20px;background:#c81e2c;color:#fff;padding:0 16px;font-weight:700;cursor:pointer}
+#kaPanel.big{width:min(780px,calc(100vw - 16px));height:calc(100vh - 90px)}
+#kaHead button{padding:0 6px}#kaHead button#kaNew,#kaHead button#kaBig{font-size:17px}
+#kaMic{border:1px solid #cdd0d6;background:#fff;border-radius:50%;width:38px;cursor:pointer;font-size:15px}
+.kaM ul{margin:4px 0;padding-left:20px}.kaM li{margin:2px 0}
+.kaAct,.kaFu{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.kaAct span,.kaFu span{cursor:pointer;font-size:12px;color:#55575c;border:1px solid #e3e4e8;border-radius:12px;padding:2px 9px;background:#fff}
+.kaAct span:hover,.kaFu span:hover{border-color:#c81e2c;color:#8f0f1c}
+.kaDots i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:#9a9ca3;animation:kaB 1s infinite}
+.kaDots i:nth-child(2){animation-delay:.15s}.kaDots i:nth-child(3){animation-delay:.3s}
+@keyframes kaB{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-4px);opacity:1}}
 @media(max-width:920px){#kaBtn{right:64px;bottom:14px;width:42px;padding:0;justify-content:center}#kaBtn span{display:none}#kaPanel{right:8px;bottom:64px}}
 @media print{#kaBtn,#kaPanel{display:none!important}}
 </style>
 <button id="kaBtn" aria-label="Ask AI"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></svg><span>Ask AI</span></button>
-<div id="kaPanel"><div id="kaHead"><div><b>Kohinoor Assistant</b><small>AI assistant · directory data + live web research</small></div><button id="kaX" aria-label="Close">×</button></div>
+<div id="kaPanel"><div id="kaHead"><div><b>Kohinoor Assistant</b><small>AI assistant · directory data + live web research</small></div><span><button id="kaNew" title="New chat">↺</button><button id="kaBig" title="Expand">⤢</button><button id="kaX" aria-label="Close">×</button></span></div>
 <div id="kaMsgs"></div><div class="kaChips" id="kaChips"></div>
-<form id="kaForm"><input id="kaIn" placeholder="Ask about prices, units, possession, contacts…" autocomplete="off"><button id="kaSend">Send</button></form></div>
+<form id="kaForm"><input id="kaIn" placeholder="Ask about prices, units, possession, contacts…" autocomplete="off"><button type="button" id="kaMic" title="Speak">🎤</button><button id="kaSend">Send</button></form></div>
 <script>
 (function(){
 /* ====== SETTINGS ======
@@ -3255,10 +3265,19 @@ var STOP='the a an of in on at for to is are me my tell about what which who how
 var tok=function(s){return norm(s).split(' ').filter(function(w){return w&&STOP.indexOf(w)<0})};
 var flat=function(x){return Array.isArray(x)?x.map(flat).join('; '):(x&&typeof x==='object')?Object.keys(x).map(function(k){return flat(x[k])}).join(' '):String(x==null?'':x)};
 function G(n){try{return eval(n)}catch(e){return undefined}}
+var IAM='https://iamkohinoor.com/',YT_CH='https://www.youtube.com/@kohinoorgrouppuneofficial',DRIVE_F='https://drive.google.com/drive/folders/1_azylW8tuvglGTxzL0hKKsfCRarqdQO4';
+var IAM_P={'kohinoor-avantara':'residential-projects/kohinoor-avantara','kohinoor-regalia-towers':'residential-projects/regalia-towers','kohinoor-kaleido-phase-2':'residential-projects/kohinoor-kaleido-phase-2','kohinoor-royale-towers':'residential-projects/kohinoor-royale-towers','kohinoor-central-park':'residential-projects/kohinoor-central-park','satori-by-kohinoor':'residential-projects/satori-by-kohinoor','kohinoor-woodshire':'residential-projects/kohinoor-woodshire','kohinoor-riverdale':'residential-projects/kohinoor-riverdale','kohinoor-uptown-avenue':'residential-projects/kohinoor-boulevard-towers---uptown-avenue','kohinoor-viva-city':'residential-projects/kohinoor-viva-city','kohinoor-viva-pixel-phase-1':'residential-projects/kohinoor-viva-pixel---phase-i','kohinoor-viva-pixel-phase-2':'residential-projects/kohinoor-viva-pixel---phase-ii','kohinoor-westview-reserve':'residential-projects/kohinoor-westview-reserve','kohinoor-business-tower-mundhwa':'commercial-project/kohinoor-business-tower','kohinoor-business-tower-baner':'commercial-project/kohinoor-business-tower---baner','kohinoor-world-towers-pimpri':'commercial-project/kohinoor-world-tower-phase-2','kohinoor-world-towers-mundhwa':'commercial-project/kohinoor-world-tower'};
+function iam(p){return IAM_P[p.id]?IAM+IAM_P[p.id]:''}
+function A(u,t){return'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+esc(t)+'</a>'}
+function mediaBlock(q,kind,ps,direct){var o='';
+if(kind=='youtube'){(direct||[]).forEach(function(v){o+=ln('▶ '+A(v.url,v.title))});var s=q.replace(/\b(youtube|videos?|please|show|find|search|link|of|for|me|kohinoor|send|share|give)\b/ig,' ').replace(/\s+/g,' ').trim();o+=ln('📺 '+A(YT_CH+'/videos','Kohinoor YouTube channel')+(s?' · '+A(YT_CH+'/search?query='+encodeURIComponent(s),'Search “'+s+'” on the channel'):''))}
+else{(direct||[]).forEach(function(v){o+=ln('📄 '+A(v.url,v.title))});if(ps.length){ps.forEach(function(p){o+=ln('• <b>'+esc(p.name)+'</b>: '+(iam(p)?A(iam(p),'project page')+' · ':'')+A(DRIVE_F,'brochures folder'))})}else o+=ln('📁 '+A(DRIVE_F,'Kohinoor brochures folder')+' · 🌐 '+A(IAM,'iamkohinoor.com'))}
+return o}
+
 function U(p){var s=G('store');return(s&&s.units&&Array.isArray(s.units[p.id]))?s.units[p.id]:(p.units||[])}
 function C(p){var s=G('store');return(s&&s.contacts&&Array.isArray(s.contacts[p.id]))?s.contacts[p.id]:(p.contacts||[])}
 function offer(p){var o=G('OFFERS');return o&&o[p.id]?'10-90 ICICI Scheme: 10% now, 90% after '+o[p.id]:''}
-function link(p){var u=G('PROJECT_URLS'),b=G('BROCHURES')||{},f=G('BROCHURE_FOLDER');var o=[];if(u&&u[p.id])o.push('<a target="_blank" rel="noopener" href="'+esc(u[p.id])+'">Website</a>');var h=b[p.id]||f;if(h)o.push('<a target="_blank" rel="noopener" href="'+esc(h)+'">Brochure</a>');return o.join(' · ')}
+function link(p){var u=G('PROJECT_URLS'),b=G('BROCHURES')||{},f=G('BROCHURE_FOLDER');var o=[];if(u&&u[p.id])o.push('<a target="_blank" rel="noopener" href="'+esc(iam(p)||u[p.id])+'">Website</a>');var h=b[p.id]||f;if(h)o.push('<a target="_blank" rel="noopener" href="'+esc(h)+'">Brochure</a>');return o.join(' · ')}
 function pv(s){var m=String(s).replace(/,/g,'').match(/([\d.]+)\s*(cr|crore|lac|lakh|l)/i);return m?+m[1]*(/^c/i.test(m[2])?1e7:1e5):0}
 function bhk(t){var m=String(t).match(/(\d(?:\.\d)?)\s*bhk/i);return m?parseFloat(m[1]):0}
 function money(n){return n>=1e7?'₹'+(n/1e7).toFixed(2).replace(/\.?0+$/,'')+' Cr':'₹'+Math.round(n/1e5)+' Lacs'}
@@ -3293,14 +3312,14 @@ var b=(n.match(/(\d(?:\.\d)?)\s*bhk/)||[])[1],rows=[];
 P_().forEach(function(p){U(p).forEach(function(u){var v=pv(u.price);if(!v)return;if(max&&v>max)return;if(min&&v<min)return;if(b&&bhk(u.type)!=+b)return;rows.push({p:p,u:u,v:v})})});
 return{rows:rows.sort(function(a,b){return a.v-b.v}),max:max,min:min,b:b}}
 function team(q){var n=norm(q);var t=G('TEAM_CONTACTS')||[];var h=t.filter(function(x){return n.split(' ').some(function(w){return w.length>2&&norm(x.role+' '+x.name).indexOf(w)>=0&&STOP.indexOf(w)<0&&['head','team','sales','portal'].indexOf(w)<0})});return h}
-function local(q){var n=norm(q),ps=pick(q),f=fields(q);
+function local(q){var n=norm(q),ps=pick(q),f=fields(q);if(!ps.length&&lastP&&n.split(' ').length<=7&&!/\d|cheap|lowest|under|below|above|all|list|project|compare|crm|marketing|sourcing|reception|team|helpline|toll|what is|what are|explain|meaning|how to/.test(n)&&Object.keys(f).length)ps=[lastP];
 var gm=n.match(/^(hi+|hello|hey|namaste|good (?:morning|afternoon|evening))[ .]*$/);
 if(gm)return{s:1,h:esc(gm[1].charAt(0).toUpperCase()+gm[1].slice(1))+'! 👋'};
 if(/^(thanks|thank you|thx)\b/.test(n))return{s:1,h:'You\'re welcome!'};
 if(/^how are you/.test(n))return{s:1,h:'I\'m good, thanks! What do you need?'};
 if(/^(bye|goodbye|see you)\b/.test(n))return{s:1,h:'Bye! 👋'};
 if(n=='help')return{s:1,h:'Ask me about prices, units, possession, amenities, nearby places, offers or contacts.'};
-if(ps.length)return{h:ps.map(function(p){return proj(p,q,ps.length>1)}).join('<hr style="border:0;border-top:1px solid #e3e4e8;margin:8px 0">')};
+if(ps.length)return{p:ps.length==1?ps[0]:null,h:ps.map(function(p){return proj(p,q,ps.length>1)}).join('<hr style="border:0;border-top:1px solid #e3e4e8;margin:8px 0">')};
 var tm=/crm|marketing|sourcing|reception|sada sukhi|helpline|team contact|toll/.test(n)?team(q):[];
 if(tm.length)return{h:ln('<b>Team contacts</b>')+tm.map(function(x){return ln('• '+esc(x.role)+(x.name?': '+esc(x.name):'')+' — <a href="tel:'+esc(x.phone)+'">'+esc(x.phone)+'</a>')}).join('')};
 if(/how many|list|all projects|every project|projects (do|are)|portfolio/.test(n)&&!/price|bhk|cost/.test(n))return{h:ln('<b>'+P_().length+' projects</b>')+listAll(P_())};
@@ -3318,33 +3337,47 @@ var best=null,bs=0;P_().forEach(function(p){var txt=norm(flat([p.name,p.location
 if(best&&t.length&&bs>=Math.max(2,Math.ceil(t.length*.6)))return{h:proj(best,q)};
 return null}
 /* ---- web research ---- */
-function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>').replace(/(https?:\/\/[^\s<)]+)/g,'<a target="_blank" rel="noopener" href="$1">$1</a>')}
-function digest(){return P_().map(function(p){var sp=p.specs||{};return[p.name+' ('+p.category+', '+p.location+')','Possession '+p.possession+'; RERA '+p.rera,Object.keys(sp).filter(function(k){return sp[k]}).map(function(k){return k+': '+sp[k]}).join('; '),'Units: '+U(p).map(function(u){return u.type+' '+u.area+' '+u.price+(u.available?' ('+u.available+' avail)':'')}).join(' | '),offer(p),'Contacts: '+C(p).map(function(c){return c.role+' '+c.name+' '+c.phone}).join('; '),'USPs: '+(p.usps||[]).join('; '),'Amenities: '+(p.amenities||[]).join(', '),'Nearby: '+(p.nearby||[]).map(function(g){return g.category+' '+g.items.map(function(i){return i.name+' '+i.distance}).join(', ')}).join('; ')].filter(Boolean).join('\n')}).join('\n\n')+'\n\nTEAM CONTACTS: '+(G('TEAM_CONTACTS')||[]).map(function(c){return c.role+' '+c.name+' '+c.phone}).join('; ')}
+function md(s){var h=esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(https?:\/\/[^\s<)]+)/g,'<a target="_blank" rel="noopener" href="$1">$1</a>'),o='',ul=0;h.split('\n').forEach(function(x){var m=x.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)/);if(m){if(!ul){o+='<ul>';ul=1}o+='<li>'+m[1]+'</li>'}else{if(ul){o+='</ul>';ul=0}if(x.trim())o+='<div class="ln">'+x+'</div>'}});return o+(ul?'</ul>':'')}
+function digest(){return P_().map(function(p){var sp=p.specs||{};return[p.name+' ('+p.category+', '+p.location+')','Possession '+p.possession+'; RERA '+p.rera,Object.keys(sp).filter(function(k){return sp[k]}).map(function(k){return k+': '+sp[k]}).join('; '),'Units: '+U(p).map(function(u){return u.type+' '+u.area+' '+u.price+(u.available?' ('+u.available+' avail)':'')}).join(' | '),offer(p),'Contacts: '+C(p).map(function(c){return c.role+' '+c.name+' '+c.phone}).join('; '),'USPs: '+(p.usps||[]).join('; '),'Amenities: '+(p.amenities||[]).join(', '),'Nearby: '+(p.nearby||[]).map(function(g){return g.category+' '+g.items.map(function(i){return i.name+' '+i.distance}).join(', ')}).join('; ')].filter(Boolean).join('\n')}).join('\n\n')+'\n\nOFFICIAL LINKS (use only these for brochures, videos and project pages): Website '+IAM+' ; YouTube channel '+YT_CH+' ; Brochures folder '+DRIVE_F+' ; Project pages: '+P_().filter(iam).map(function(p){return p.name+' '+iam(p)}).join(' ; ')+'\n\nTEAM CONTACTS: '+(G('TEAM_CONTACTS')||[]).map(function(c){return c.role+' '+c.name+' '+c.phone}).join('; ')}
 function gl(q){return'<a target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(q)+'">Search on Google</a>'}
 function yt(q){var s=q.replace(/\b(youtube|videos?|please|show|find|search|link|of|for|me|kohinoor)\b/ig,' ').replace(/\s+/g,' ').trim();return'<a target="_blank" rel="noopener" href="https://www.youtube.com/@kohinoorgrouppuneofficial/search?query='+encodeURIComponent(s)+'">▶ Search the Kohinoor YouTube channel'+(s?': '+esc(s):'')+'</a>'}
 function jf(u){return fetch(u).then(function(r){return r.json()})}
 function web(q,hist){
-if(AI_ENDPOINT)return fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,history:hist.slice(-6),context:digest()})}).then(function(r){return r.json()}).then(function(d){if(!d.answer)throw 0;return md(d.answer)+((d.sources||[]).length?'<div class="src">Sources: '+d.sources.slice(0,4).map(function(s){return'<a target="_blank" rel="noopener" href="'+esc(s.url)+'">'+esc(s.title||s.url)+'</a>'}).join(' · ')+'</div>':'<div class="src">'+gl(q)+'</div>')});
+if(AI_ENDPOINT)return fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,history:hist.slice(-12),context:digest()})}).then(function(r){return r.json()}).then(function(d){if(!d.answer)throw 0;return md(d.answer)+((d.sources||[]).length?'<div class="src">Sources: '+d.sources.slice(0,4).map(function(s){return'<a target="_blank" rel="noopener" href="'+esc(s.url)+'">'+esc(s.title||s.url)+'</a>'}).join(' · ')+'</div>':'<div class="src">'+gl(q)+'</div>')});
 var e=encodeURIComponent(q);
 return Promise.all([jf('https://api.duckduckgo.com/?q='+e+'&format=json&no_html=1&skip_disambig=1').catch(function(){return{}}),jf('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+e+'&gsrlimit=2&prop=extracts&exintro=1&explaintext=1&exsentences=3&format=json&origin=*').catch(function(){return{}})]).then(function(r){var o=[],d=r[0]||{},w=((r[1]||{}).query||{}).pages;
 if(d.AbstractText)o.push(ln(esc(d.AbstractText)+(d.AbstractURL?' <a target="_blank" rel="noopener" href="'+esc(d.AbstractURL)+'">Source</a>':'')));
 if(w)Object.keys(w).map(function(k){return w[k]}).sort(function(a,b){return a.index-b.index}).forEach(function(x){if(x.extract)o.push(ln('<b>'+esc(x.title)+':</b> '+esc(x.extract.slice(0,380))+'… <a target="_blank" rel="noopener" href="https://en.wikipedia.org/?curid='+x.pageid+'">Wikipedia</a>'))});
 return(o.length?o.join(''):ln('I couldn\'t find that in the directory or a quick web lookup.'))+ln(gl(q))})}
 /* ---- UI ---- */
-var box=$('#kaMsgs'),inp=$('#kaIn'),hist=[],started=0;
+var box=$('#kaMsgs'),inp=$('#kaIn'),hist=[],started=0,lastP=null,DOTS='<span class="kaDots"><i></i><i></i><i></i></span>';
+function acts(t,q){var x=t.innerText,a=document.createElement('div');a.className='kaAct';a.innerHTML='<span>Copy</span><span>↻ Regenerate</span>';a.firstChild.onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(x);this.textContent='Copied ✓'};a.lastChild.onclick=function(){ask(q,1)};t.appendChild(a)}
+function follow(t,p){var d=document.createElement('div');d.className='kaFu';['Price','Possession','Amenities','Nearby places','Contacts','Brochure','Video'].forEach(function(x){var b=document.createElement('span');b.textContent=x;b.onclick=function(){ask(p.name+' '+x.toLowerCase())};d.appendChild(b)});t.appendChild(d)}
 function add(h,c){var d=document.createElement('div');d.className='kaM '+c;d.innerHTML=h;box.appendChild(d);box.scrollTop=box.scrollHeight;return d}
-function ask(q){q=q.trim();if(!q)return;add(esc(q),'u');inp.value='';var t=add('Thinking…','b');hist.push({role:'user',content:q});
+function ask(q,re){q=q.trim();if(!q)return;if(!re){add(esc(q),'u');hist.push({role:'user',content:q})}inp.value='';var t=add(DOTS,'b');
 var l=null;try{l=local(q)}catch(e){l=null}
-var done=function(h){t.innerHTML=h;hist.push({role:'assistant',content:t.textContent.slice(0,1500)});box.scrollTop=box.scrollHeight};
-var vid=/\b(youtube|videos?|walk-?through|site tour|reel)\b/i.test(q),bro=/\b(brochures?|pdf|e-?brochure|floor ?plans?)\b/i.test(q),bm=G('BROCHURES')||{},ps=bro?pick(q):[];
-if(vid)l=null;
-var useAI=!!AI_ENDPOINT&&(AI_FIRST||vid||(bro&&!(ps.length&&ps.every(function(p){return bm[p.id]}))));
+var done=function(h){t.innerHTML=h;hist.push({role:'assistant',content:t.textContent.slice(0,1500)});if(!(l&&l.s))acts(t,q);box.scrollTop=box.scrollHeight};
+var vid=/\b(youtube|videos?|walk-?through|site tour|reel)\b/i.test(q),bro=/\b(brochures?|pdf|e-?brochure|floor ?plans?|leaflet)\b/i.test(q),ps=(vid||bro)?pick(q):[];
+if(vid||bro){var ks=[];if(vid)ks.push('youtube');if(bro)ks.push('brochure');
+var mk=function(dm){return ks.map(function(k){return mediaBlock(q,k,ps,dm&&dm[k])}).join('')};
+var fin=function(h){t.innerHTML=h;hist.push({role:'assistant',content:t.textContent.slice(0,1500)});box.scrollTop=box.scrollHeight};
+if(!AI_ENDPOINT){fin(mk());return}
+t.innerHTML=mk()+'<div class="ln"><i>Finding direct links…</i></div>';
+Promise.all(ks.map(function(k){return fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'links',kind:k,question:q})}).then(function(r){return r.json()}).then(function(d){return d.links||[]}).catch(function(){return[]})})).then(function(r){var dm={};ks.forEach(function(k,i){dm[k]=r[i]});fin(mk(dm))});
+return}
+var bm={};
+var adv=/\b(draft|write|compose|whatsapp|email|pitch|script|compare|comparison|vs|versus|difference|explain|emi|calculate|suggest|recommend|better|summari[sz]e|objection|convince|translate)\b/i.test(q);if(vid||(adv&&AI_ENDPOINT))l=null;
+var useAI=!!AI_ENDPOINT&&(AI_FIRST||vid||adv||re||(bro&&!(ps.length&&ps.every(function(p){return bm[p.id]}))));
 if(vid&&!AI_ENDPOINT){done(yt(q));return}
-if(l&&(l.s||!useAI)){var w=document.createElement('span');w.className='kaWeb';w.textContent='🌐 Search web instead';w.onclick=function(){w.remove();var t2=add('Searching the web…','b');web(q,hist).then(function(h){t2.innerHTML=h}).catch(function(){t2.innerHTML=ln('Web search failed. ')+gl(q)})};done(l.h);if(!l.s)t.appendChild(w);return}
-t.textContent=AI_ENDPOINT?'Thinking…':'Searching the web…';web(q,hist).then(function(h){done(vid?h+ln(yt(q)):h)}).catch(function(){done(l?ln('<i>AI is offline — answering from the directory:</i>')+l.h:vid?yt(q):ln('I couldn\'t reach the web service right now. ')+gl(q))})}
+if(l&&(l.s||!useAI)){var w=document.createElement('span');w.className='kaWeb';w.textContent='🌐 Search web instead';w.onclick=function(){w.remove();var t2=add('Searching the web…','b');web(q,hist).then(function(h){t2.innerHTML=h}).catch(function(){t2.innerHTML=ln('Web search failed. ')+gl(q)})};done(l.h);if(!l.s)t.appendChild(w);if(l.p){lastP=l.p;follow(t,l.p)}return}
+t.innerHTML=AI_ENDPOINT?DOTS:'Searching the web…';web(q,hist).then(function(h){done(vid?h+ln(yt(q)):h)}).catch(function(){done(l?ln('<i>AI is offline — answering from the directory:</i>')+l.h:vid?yt(q):ln('I couldn\'t reach the web service right now. ')+gl(q))})}
 function open(){$('#kaPanel').classList.add('open');if(!started){started=1;add('Hi! Ask me anything about the projects.','b');['Cheapest 2 BHK','2 BHK under 1 Cr','Avantara price list','Projects in Wakad','Nearest school to Kohinoor Central Park','Who is the CRM contact?'].forEach(function(s){var c=document.createElement('span');c.textContent=s;c.onclick=function(){ask(s)};$('#kaChips').appendChild(c)})}setTimeout(function(){inp.focus()},50)}
 $('#kaBtn').onclick=function(){$('#kaPanel').classList.contains('open')?$('#kaPanel').classList.remove('open'):open()};
 $('#kaX').onclick=function(){$('#kaPanel').classList.remove('open')};
+$('#kaBig').onclick=function(){$('#kaPanel').classList.toggle('big')};
+$('#kaNew').onclick=function(){box.innerHTML='';hist=[];lastP=null;started=0;$('#kaChips').innerHTML='';open()};
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$('#kaMic');
+if(!SR)mic.style.display='none';else{var rec=new SR();rec.lang='en-IN';rec.interimResults=false;rec.onresult=function(e){ask(e.results[0][0].transcript)};rec.onend=function(){mic.style.background='#fff'};mic.onclick=function(){try{mic.style.background='#fbe6e8';rec.start()}catch(x){}}}
 $('#kaForm').onsubmit=function(e){e.preventDefault();ask(inp.value)};
 ['keydown','keypress','keyup'].forEach(function(ev){inp.addEventListener(ev,function(e){e.stopPropagation()})});
 })();
