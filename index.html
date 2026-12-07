@@ -3291,12 +3291,13 @@ var IAM='https://iamkohinoor.com/',YT_CH='https://www.youtube.com/@kohinoorgroup
 var IAM_P={'kohinoor-avantara':'residential-projects/kohinoor-avantara','kohinoor-regalia-towers':'residential-projects/regalia-towers','kohinoor-kaleido-phase-2':'residential-projects/kohinoor-kaleido-phase-2','kohinoor-royale-towers':'residential-projects/kohinoor-royale-towers','kohinoor-central-park':'residential-projects/kohinoor-central-park','satori-by-kohinoor':'residential-projects/satori-by-kohinoor','kohinoor-woodshire':'residential-projects/kohinoor-woodshire','kohinoor-riverdale':'residential-projects/kohinoor-riverdale','kohinoor-uptown-avenue':'residential-projects/kohinoor-boulevard-towers---uptown-avenue','kohinoor-viva-city':'residential-projects/kohinoor-viva-city','kohinoor-viva-pixel-phase-1':'residential-projects/kohinoor-viva-pixel---phase-i','kohinoor-viva-pixel-phase-2':'residential-projects/kohinoor-viva-pixel---phase-ii','kohinoor-westview-reserve':'residential-projects/kohinoor-westview-reserve','kohinoor-business-tower-mundhwa':'commercial-project/kohinoor-business-tower','kohinoor-business-tower-baner':'commercial-project/kohinoor-business-tower---baner','kohinoor-world-towers-pimpri':'commercial-project/kohinoor-world-tower-phase-2','kohinoor-world-towers-mundhwa':'commercial-project/kohinoor-world-tower'};
 function iam(p){return IAM_P[p.id]?IAM+IAM_P[p.id]:''}
 function A(u,t){return'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+esc(t)+'</a>'}
+function ytId(u){var m=String(u).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:''}
 function mediaBlock(q,kind,ps,direct){var o='';
 if(kind=='youtube'){if(direct===undefined&&AI_ENDPOINT)return'';
 if(direct&&direct.length){var v=direct[0],id=ytId(v.url);o+=ln('<b>'+esc(v.title)+'</b>');
 if(id)o+='<div style="margin:6px 0;position:relative;padding-top:56.25%"><iframe src="https://www.youtube-nocookie.com/embed/'+id+'" title="'+esc(v.title)+'" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
 o+=ln('▶ '+A(v.url,'Open on YouTube'));direct.slice(1,3).forEach(function(x){o+=ln('Also: '+A(x.url,x.title))})}
-else{var s2=q.replace(/\b(youtube|videos?|please|show|find|search|link|of|for|me|kohinoor|send|share|give)\b/ig,' ').replace(/\s+/g,' ').trim();o+=ln('I couldn\'t find that video on the official channel. '+A(YT_CH+'/search?query='+encodeURIComponent(s2),'Search the channel'))}}
+else{var nm=ps.length?ps[0].name.replace(/^Kohinoor\s+/i,'').replace(/\s*[–-]\s*/g,' '):q.replace(/\b(youtube|videos?|walk-?through|please|show|find|search|link|of|for|me|kohinoor|send|share|give)\b/ig,' ').replace(/\s+/g,' ').trim(),s2=(nm+' walkthrough').trim();o+=ln('I don\'t have a saved video for that yet. ')+ln('▶ '+A(YT_CH+'/search?query='+encodeURIComponent(s2),'Search “'+s2+'” on the official channel'))+ln('📺 '+A(YT_CH+'/videos','All videos on the Kohinoor Group Pune channel'))}}
 else{(direct||[]).forEach(function(v){o+=ln('📄 '+A(v.url,v.title))});if(ps.length){ps.forEach(function(p){o+=ln('• <b>'+esc(p.name)+'</b>: '+(iam(p)?A(iam(p),'project page')+' · ':'')+A(DRIVE_F,'brochures folder'))})}else o+=ln('📁 '+A(DRIVE_F,'Kohinoor brochures folder')+' · 🌐 '+A(IAM,'iamkohinoor.com'))}
 return o}
 
@@ -3383,7 +3384,6 @@ function add(h,c){var d=document.createElement('div');d.className='kaM '+c;d.inn
 function ask(q,re){q=q.trim();if(!q)return;if(!re){add(esc(q),'u');hist.push({role:'user',content:q})}inp.value='';var t=add(DOTS,'b');
 var l=null;try{l=local(q)}catch(e){l=null}
 var done=function(h){t.innerHTML=h;hist.push({role:'assistant',content:t.textContent.slice(0,1500)});if(!(l&&l.s))acts(t,q);box.scrollTop=box.scrollHeight};
-function ytId(u){var m=String(u).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:''}
 var vid=/\b(youtube|videos?|walk-?through|site tour|reel)\b/i.test(q),bro=/\b(brochures?|pdf|e-?brochure|floor ?plans?|leaflet)\b/i.test(q),ps=(vid||bro)?pick(q):[];
 if(vid||bro){var ks=[];if(vid)ks.push('youtube');if(bro)ks.push('brochure');
 var mine=[],qt=tok(q);if(vid){ps.forEach(function(p){(VIDEOS[p.id]||[]).forEach(function(v){mine.push({title:v[0],url:v[1]})})});Object.keys(VIDEOS).forEach(function(k){if(P_().some(function(p){return p.id==k}))return;if(qt.indexOf(k)>=0)VIDEOS[k].forEach(function(v){if(mine.every(function(m){return ytId(m.url)!=ytId(v[1])}))mine.push({title:v[0],url:v[1]})})})}
