@@ -3244,7 +3244,7 @@ body.print-all .fab-link{display:none !important;}
 /* ====== SETTINGS ======
  AI_ENDPOINT: paste your deployed Cloudflare Worker URL (see claude-proxy-worker.js) for full AI + live Google-style web search.
  Leave empty to use the built-in directory search + free Wikipedia/DuckDuckGo lookup. Never put an API key in this file. */
-var AI_ENDPOINT='https://kohinoor-ai.yourname.workers.dev';
+var AI_ENDPOINT='';
 /* AI_FIRST=false: directory questions are answered instantly from the page (saves your free AI quota); AI/web is used for everything else. true = always ask the AI. */
 var AI_FIRST=false;
 if(typeof PROJECTS==='undefined')return;
@@ -3269,10 +3269,10 @@ function pick(q){var t=tok(q),sc=P_().map(function(p){var s=0,nt=tok(p.name);nt.
 function P_(){return PROJECTS}
 var F={price:/price|cost|rate|budget|pricing|rupee|₹/,area:/area|carpet|sq ?ft|size/,config:/bhk|config|unit|flat|types?/,poss:/possession|ready|handover|deliver|completion/,rera:/rera/,amen:/amenit|facilit|club|pool|gym|garden/,usp:/usp|why|highlight|feature|special|advantage|benefit|pitch/,near:/nearby|near|distance|school|hospital|mall|metro|airport|connect|landmark|it park/,contact:/contact|phone|number|call|head|gre|site|cluster|manager|reach|who/,offer:/offer|scheme|10 ?90|icici|payment plan|discount/,brochure:/brochure|pdf|link|website|url/,spec:/tower|floor|land|acre|maintenance|launch|spec/};
 function fields(q){var n=norm(q),o={};Object.keys(F).forEach(function(k){if(F[k].test(n))o[k]=1});return o}
-function unitsH(p,f){var u=U(p);if(!u.length)return ln('<b>Pricing:</b> on request (no unit-wise price in the directory).');var b=(norm(f._q).match(/(\d(?:\.\d)?)\s*bhk/)||[])[1];if(b)u=u.filter(function(x){return bhk(x.type)==+b});return ln('<b>Units, carpet area &amp; price</b>')+u.map(function(x){return ln('• '+esc(x.type)+' · '+esc(x.area)+' · <b>'+esc(x.price)+'</b>'+(x.available?' · '+esc(x.available)+' available':''))}).join('')}
-function contactsH(p,q){var c=C(p),r=norm(q);['cluster head','site head','gre'].forEach(function(k){if(r.indexOf(k)>=0)c=c.filter(function(x){return norm(x.role).indexOf(k)>=0})});return ln('<b>Contacts</b>')+c.map(function(x){return ln('• '+esc(x.role)+': '+esc(x.name||'')+' — <a href="tel:'+esc(x.phone)+'">'+esc(x.phone)+'</a>')}).join('')}
-function nearH(p,q){var t=tok(q),n=p.nearby||[],hit=n.filter(function(g){return t.some(function(w){return norm(g.category).indexOf(w)>=0})});if(hit.length)n=hit;return ln('<b>Nearby</b>')+n.map(function(g){return ln(esc(g.category)+': '+g.items.map(function(i){return esc(i.name)+' ('+esc(i.distance)+')'}).join('; '))}).join('')}
-function proj(p,q){var f=fields(q);f._q=q;var o=[ln('<b>'+esc(p.name)+'</b> · '+esc(p.category)+' · '+esc(p.location))],any=0,sp=p.specs||{};
+function unitsH(p,f){var u=U(p);if(!u.length)return ln('<b>Pricing:</b> on request (no unit-wise price in the directory).');var b=(norm(f._q).match(/(\d(?:\.\d)?)\s*bhk/)||[])[1];if(b)u=u.filter(function(x){return bhk(x.type)==+b});return u.map(function(x){return ln('• '+esc(x.type)+' · '+esc(x.area)+' · <b>'+esc(x.price)+'</b>'+(x.available?' · '+esc(x.available)+' available':''))}).join('')}
+function contactsH(p,q){var c=C(p),r=norm(q);['cluster head','site head','gre'].forEach(function(k){if(r.indexOf(k)>=0)c=c.filter(function(x){return norm(x.role).indexOf(k)>=0})});return c.map(function(x){return ln('• '+esc(x.role)+': '+esc(x.name||'')+' — <a href="tel:'+esc(x.phone)+'">'+esc(x.phone)+'</a>')}).join('')}
+function nearH(p,q){var t=tok(q),n=p.nearby||[],hit=n.filter(function(g){return t.some(function(w){return norm(g.category).indexOf(w)>=0})});if(hit.length)n=hit;return n.map(function(g){return ln(esc(g.category)+': '+g.items.map(function(i){return esc(i.name)+' ('+esc(i.distance)+')'}).join('; '))}).join('')}
+function proj(p,q,multi){var f=fields(q);f._q=q;var o=multi?[ln('<b>'+esc(p.name)+'</b>')]:[],any=0,sp=p.specs||{};
 if(f.price||f.area||f.config){any=1;o.push(unitsH(p,f))}
 if(f.poss){any=1;o.push(ln('<b>Possession:</b> '+esc(p.possession||'n/a')))}
 if(f.rera){any=1;o.push(ln('<b>RERA:</b> '+esc(p.rera||'n/a')))}
@@ -3283,7 +3283,7 @@ if(f.usp){any=1;o.push(ln('<b>Why choose:</b>')+(p.usps||[]).map(function(u){ret
 if(f.near){any=1;o.push(nearH(p,q))}
 if(f.contact){any=1;o.push(contactsH(p,q))}
 if(f.brochure){any=1;o.push(ln(link(p)))}
-if(!any){o.push(ln('Possession: '+esc(p.possession||'n/a')+' · RERA: '+esc(p.rera||'n/a')));if(sp.Configuration)o.push(ln('Configuration: '+esc(sp.Configuration)));o.push(unitsH(p,f));if(offer(p))o.push(ln(offer(p)));o.push(ln(link(p)));o.push(ln('<i>Ask for amenities, nearby places, contacts, USPs or the offer.</i>'))}
+if(!any)return ln('What would you like to know about <b>'+esc(p.name)+'</b> — price, possession, amenities, nearby places or contacts?');
 return o.join('')}
 function listAll(arr){return arr.map(function(p){return ln('• <b>'+esc(p.name)+'</b> — '+esc(p.category)+', '+esc(p.location))}).join('')}
 function search(q){var n=norm(q),m,max=0,min=0;
@@ -3294,8 +3294,13 @@ P_().forEach(function(p){U(p).forEach(function(u){var v=pv(u.price);if(!v)return
 return{rows:rows.sort(function(a,b){return a.v-b.v}),max:max,min:min,b:b}}
 function team(q){var n=norm(q);var t=G('TEAM_CONTACTS')||[];var h=t.filter(function(x){return n.split(' ').some(function(w){return w.length>2&&norm(x.role+' '+x.name).indexOf(w)>=0&&STOP.indexOf(w)<0&&['head','team','sales','portal'].indexOf(w)<0})});return h}
 function local(q){var n=norm(q),ps=pick(q),f=fields(q);
-if(/^(hi|hello|hey|namaste|help)\b/.test(n))return{h:ln('Hi! Ask me about any Kohinoor project — prices, unit sizes, possession, RERA, amenities, nearby places, offers or contacts. If it\'s not in this directory I\'ll search the web.')};
-if(ps.length)return{h:ps.map(function(p){return proj(p,q)}).join('<hr style="border:0;border-top:1px solid #e3e4e8;margin:8px 0">')};
+var gm=n.match(/^(hi+|hello|hey|namaste|good (?:morning|afternoon|evening))[ .]*$/);
+if(gm)return{s:1,h:esc(gm[1].charAt(0).toUpperCase()+gm[1].slice(1))+'! 👋'};
+if(/^(thanks|thank you|thx)\b/.test(n))return{s:1,h:'You\'re welcome!'};
+if(/^how are you/.test(n))return{s:1,h:'I\'m good, thanks! What do you need?'};
+if(/^(bye|goodbye|see you)\b/.test(n))return{s:1,h:'Bye! 👋'};
+if(n=='help')return{s:1,h:'Ask me about prices, units, possession, amenities, nearby places, offers or contacts.'};
+if(ps.length)return{h:ps.map(function(p){return proj(p,q,ps.length>1)}).join('<hr style="border:0;border-top:1px solid #e3e4e8;margin:8px 0">')};
 var tm=/crm|marketing|sourcing|reception|sada sukhi|helpline|team contact|toll/.test(n)?team(q):[];
 if(tm.length)return{h:ln('<b>Team contacts</b>')+tm.map(function(x){return ln('• '+esc(x.role)+(x.name?': '+esc(x.name):'')+' — <a href="tel:'+esc(x.phone)+'">'+esc(x.phone)+'</a>')}).join('')};
 if(/how many|list|all projects|every project|projects (do|are)|portfolio/.test(n)&&!/price|bhk|cost/.test(n))return{h:ln('<b>'+P_().length+' projects</b>')+listAll(P_())};
@@ -3323,16 +3328,16 @@ var e=encodeURIComponent(q);
 return Promise.all([jf('https://api.duckduckgo.com/?q='+e+'&format=json&no_html=1&skip_disambig=1').catch(function(){return{}}),jf('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+e+'&gsrlimit=2&prop=extracts&exintro=1&explaintext=1&exsentences=3&format=json&origin=*').catch(function(){return{}})]).then(function(r){var o=[],d=r[0]||{},w=((r[1]||{}).query||{}).pages;
 if(d.AbstractText)o.push(ln(esc(d.AbstractText)+(d.AbstractURL?' <a target="_blank" rel="noopener" href="'+esc(d.AbstractURL)+'">Source</a>':'')));
 if(w)Object.keys(w).map(function(k){return w[k]}).sort(function(a,b){return a.index-b.index}).forEach(function(x){if(x.extract)o.push(ln('<b>'+esc(x.title)+':</b> '+esc(x.extract.slice(0,380))+'… <a target="_blank" rel="noopener" href="https://en.wikipedia.org/?curid='+x.pageid+'">Wikipedia</a>'))});
-return(o.length?ln('<b>Not in the directory — from the web:</b>')+o.join(''):ln('I couldn\'t find that in the directory or a quick web lookup.'))+ln(gl(q))})}
+return(o.length?o.join(''):ln('I couldn\'t find that in the directory or a quick web lookup.'))+ln(gl(q))})}
 /* ---- UI ---- */
 var box=$('#kaMsgs'),inp=$('#kaIn'),hist=[],started=0;
 function add(h,c){var d=document.createElement('div');d.className='kaM '+c;d.innerHTML=h;box.appendChild(d);box.scrollTop=box.scrollHeight;return d}
 function ask(q){q=q.trim();if(!q)return;add(esc(q),'u');inp.value='';var t=add('Thinking…','b');hist.push({role:'user',content:q});
 var l=null;try{l=local(q)}catch(e){l=null}
 var done=function(h){t.innerHTML=h;hist.push({role:'assistant',content:t.textContent.slice(0,1500)});box.scrollTop=box.scrollHeight};
-if(l&&!(AI_ENDPOINT&&AI_FIRST)){var w=document.createElement('span');w.className='kaWeb';w.textContent='🌐 Search web instead';w.onclick=function(){w.remove();var t2=add('Searching the web…','b');web(q,hist).then(function(h){t2.innerHTML=h}).catch(function(){t2.innerHTML=ln('Web search failed. ')+gl(q)})};done(l.h);t.appendChild(w);return}
+if(l&&(l.s||!(AI_ENDPOINT&&AI_FIRST))){var w=document.createElement('span');w.className='kaWeb';w.textContent='🌐 Search web instead';w.onclick=function(){w.remove();var t2=add('Searching the web…','b');web(q,hist).then(function(h){t2.innerHTML=h}).catch(function(){t2.innerHTML=ln('Web search failed. ')+gl(q)})};done(l.h);if(!l.s)t.appendChild(w);return}
 t.textContent=AI_ENDPOINT?'Thinking…':'Searching the web…';web(q,hist).then(done).catch(function(){done(l?ln('<i>AI is offline — answering from the directory:</i>')+l.h:ln('I couldn\'t reach the web service right now. ')+gl(q))})}
-function open(){$('#kaPanel').classList.add('open');if(!started){started=1;add('Hi! I can answer anything from this directory — prices, unit sizes, possession, RERA, amenities, nearby places, offers and contacts — and I\'ll research the web for anything else.','b');['Cheapest 2 BHK','2 BHK under 1 Cr','Avantara price list','Projects in Wakad','Nearest school to Kohinoor Central Park','Who is the CRM contact?'].forEach(function(s){var c=document.createElement('span');c.textContent=s;c.onclick=function(){ask(s)};$('#kaChips').appendChild(c)})}setTimeout(function(){inp.focus()},50)}
+function open(){$('#kaPanel').classList.add('open');if(!started){started=1;add('Hi! Ask me anything about the projects.','b');['Cheapest 2 BHK','2 BHK under 1 Cr','Avantara price list','Projects in Wakad','Nearest school to Kohinoor Central Park','Who is the CRM contact?'].forEach(function(s){var c=document.createElement('span');c.textContent=s;c.onclick=function(){ask(s)};$('#kaChips').appendChild(c)})}setTimeout(function(){inp.focus()},50)}
 $('#kaBtn').onclick=function(){$('#kaPanel').classList.contains('open')?$('#kaPanel').classList.remove('open'):open()};
 $('#kaX').onclick=function(){$('#kaPanel').classList.remove('open')};
 $('#kaForm').onsubmit=function(e){e.preventDefault();ask(inp.value)};
