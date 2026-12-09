@@ -3232,7 +3232,9 @@ body.print-all .fab-link{display:none !important;}
 #kaIn{flex:1;border:1px solid #cdd0d6;border-radius:20px;padding:9px 14px;font:inherit;outline:none}
 #kaIn:focus{border-color:#c81e2c}
 #kaSend{border:none;border-radius:20px;background:#c81e2c;color:#fff;padding:0 16px;font-weight:700;cursor:pointer}
-#kaPanel.big{width:min(780px,calc(100vw - 16px));height:calc(100vh - 90px)}
+#kaPanel.big{position:fixed!important;inset:0!important;right:0!important;bottom:0!important;left:0!important;top:0!important;width:100vw!important;max-width:100vw!important;height:100vh!important;height:100dvh!important;max-height:none!important;border-radius:0!important;border:0!important;z-index:2147483000!important}
+#kaPanel.big #kaMsgs,#kaPanel.big #kaForm,#kaPanel.big .kaChips{width:100%;max-width:920px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+#kaPanel.big #kaMsgs{font-size:15px}
 #kaHead button{padding:0 6px}#kaHead button#kaNew,#kaHead button#kaBig{font-size:17px}
 #kaMic{border:1px solid #cdd0d6;background:#fff;border-radius:50%;width:38px;cursor:pointer;font-size:15px}
 .kaM ul{margin:4px 0;padding-left:20px}.kaM li{margin:2px 0}
@@ -3246,7 +3248,7 @@ body.print-all .fab-link{display:none !important;}
 @media print{#kaBtn,#kaPanel{display:none!important}}
 </style>
 <button id="kaBtn" aria-label="Ask AI"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></svg><span>Ask AI</span></button>
-<div id="kaPanel"><div id="kaHead"><div><b>Kohinoor Assistant</b><small>AI assistant · directory data + live web research</small></div><span><button id="kaNew" title="New chat">↺</button><button id="kaBig" title="Expand">⤢</button><button id="kaX" aria-label="Close">×</button></span></div>
+<div id="kaPanel"><div id="kaHead"><div><b>Shiva</b><small>Kohinoor AI assistant · projects + live web research</small></div><span><button id="kaNew" title="New chat">↺</button><button id="kaBig" title="Full screen">⤢</button><button id="kaX" aria-label="Close">×</button></span></div>
 <div id="kaMsgs"></div><div class="kaChips" id="kaChips"></div>
 <form id="kaForm"><input id="kaIn" placeholder="Ask about prices, units, possession, contacts…" autocomplete="off"><button type="button" id="kaMic" title="Speak">🎤</button><button id="kaSend">Send</button></form></div>
 <script>
@@ -3293,6 +3295,7 @@ var IAM_P={'kohinoor-avantara':'residential-projects/kohinoor-avantara','kohinoo
 function iam(p){return IAM_P[p.id]?IAM+IAM_P[p.id]:''}
 function A(u,t){return'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+esc(t)+'</a>'}
 function ytId(u){var m=String(u).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:''}
+var GI=0;function intro(g){var w=g?g.charAt(0).toUpperCase()+g.slice(1):'Hi',v=[w+'! 👋 My name is Shiva, your Kohinoor assistant. How may I help you today?',w+'! I\'m Shiva, here to help with anything about Kohinoor projects, prices, possession and more. What can I do for you?',w+'! Shiva here 😊 Tell me what you\'re looking for, and I\'ll help you find it.'];return esc(v[GI++%v.length])}
 function mapsH(p,q){var n=norm(q),m=n.match(/\bfrom ([a-z0-9 ]+?)(?: to .*)?$/),org=(m&&!/^(my|m|me|here|current|where i)\b|locat/.test(m[1]))?m[1]:'',dest=p.name+', '+p.location,u='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest)+(org?'&origin='+encodeURIComponent(org+', Pune'):'')+'&travelmode=driving';return ln('<b>'+esc(p.name)+'</b>')+ln('📍 '+A(u,org?'Distance and route from '+esc(org):'Open directions from your current location'))+ln('<i>Google Maps shows the distance and travel time.</i>')+ln('🗺️ '+A('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(dest),'View the project on the map'))}
 var MAPG={'kohinoor-avantara':'kohinoor-avantara-wakad-270','kohinoor-regalia-towers':'kohinoor-regalia-towers-wakad-271','kohinoor-famville':'kohinoor-famville-hinjewadi-263','kohinoor-central-park':'kohinoor-central-park-hinjewadi-268','kohinoor-royale-towers':'kohinoor-royale-towers-hinjewadi-269','kohinoor-business-tower-mundhwa':'kohinoor-business-towers-mundhwa-48'};
 function mapgL(p){return MAPG[p.id]?' '+A('https://www.mappingg.com/projects/'+MAPG[p.id],'Mappingg'):''}
@@ -3348,8 +3351,8 @@ function local(q){var n=norm(q),ps=pick(q),f=fields(q);var usedLast=0;if(!ps.len
 var dI=usedLast||/\b(directions?|route|navigate|navigation|how to reach|way to)\b/.test(n)||((/\bdist\w*|how far|\bfar\b/.test(n))&&/\bfrom\b|\bloc\w*|near me|\bhere\b/.test(n)&&!/airport|school|hospital|mall|metro|station|it park|railway|college/.test(n));
 if(ps.length===1&&dI)return{p:ps[0],k:1,h:mapsH(ps[0],q)};
 var rx=rmExtra(q);if(rx.length&&(f.contact||/\b(rm|ivr)\b/.test(n)))return{h:rx.map(function(e){return ln('<b>'+esc(e.n)+'</b> — RM (IVR)')+e.rm.map(function(r){return ln('• '+esc(r[0])+' — <a href="tel:'+esc(r[1].replace(/[^\d+]/g,''))+'">'+esc(r[1])+'</a>')}).join('')}).join('')};if(!ps.length&&/\b(rm|ivr)\b/.test(n)&&/(all|list|every|numbers?|contacts?)/.test(n))return{h:ln('<b>RM (IVR) contacts</b>')+P_().map(function(p){var c=C(p).filter(function(x){return /^RM/.test(x.role)});return c.length?ln('• <b>'+esc(p.name)+'</b>: '+c.map(function(x){return esc(x.name)+' '+esc(x.phone)}).join(' / ')):''}).join('')+RM_EXTRA.map(function(e){return ln('• <b>'+esc(e.n)+'</b>: '+e.rm.map(function(r){return esc(r[0])+' '+esc(r[1])}).join(' / '))}).join('')};if(!ps.length&&lastP&&n.split(' ').length<=7&&!/\d|cheap|lowest|under|below|above|all|list|project|compare|crm|marketing|sourcing|reception|team|helpline|toll|what is|what are|explain|meaning|how to/.test(n)&&Object.keys(f).length)ps=[lastP];
-var gm=n.match(/^(hi+|hello|hey|namaste|good (?:morning|afternoon|evening))[ .]*$/);
-if(gm)return{s:1,h:esc(gm[1].charAt(0).toUpperCase()+gm[1].slice(1))+'! 👋'};
+var gm=n.match(/^(hi+|hello+|hey+|hii+|namaste|namaskar|good (?:morning|afternoon|evening))(?: (?:shiva|there|bro|sir|mam|madam|ai|assistant))?[ .!]*$/);
+if(gm)return{s:1,h:intro(gm[1])};
 if(/^(thanks|thank you|thx)\b/.test(n))return{s:1,h:'You\'re welcome!'};
 if(/^how are you/.test(n))return{s:1,h:'I\'m good, thanks! What do you need?'};
 if(/^(bye|goodbye|see you)\b/.test(n))return{s:1,h:'Bye! 👋'};
@@ -3422,10 +3425,12 @@ var useAI=!!AI_ENDPOINT&&(AI_FIRST||vid||adv||re||(bro&&!(ps.length&&ps.every(fu
 if(vid&&!AI_ENDPOINT){done(yt(q));return}
 if(l&&(l.s||l.k||!useAI)){var w=document.createElement('span');w.className='kaWeb';w.textContent='🌐 Search web instead';w.onclick=function(){w.remove();var t2=add('Searching the web…','b');web(q,hist).then(function(h){t2.innerHTML=h}).catch(function(){t2.innerHTML=ln('Web search failed. ')+gl(q)})};done(l.h);if(!l.s)t.appendChild(w);if(l.p){lastP=l.p}return}
 var nb=AI_ENDPOINT?nbQ(q):null;if(nb)lastP=nb.p;t.innerHTML=AI_ENDPOINT?DOTS:'Searching the web…';web(nb?nb.q:q,hist,nb?nbLinks(nb):'').then(function(h){done(vid?h+ln(yt(q)):h)}).catch(function(e){var m=String(e&&e.message||''),why=/failed to fetch|networkerror|load failed/i.test(m)?'Could not connect to the Worker. This page is running at '+location.origin+' - that exact address must be in ALLOWED_ORIGIN, and AI_ENDPOINT must be the Worker address.':m;var rs=why?'<div class="src">Reason: '+esc(why.slice(0,220))+'</div>':'';done(l?ln('<i>AI is offline — answering from the directory:</i>')+l.h+rs:vid?yt(q):ln('I couldn\'t reach the AI service right now. ')+rs+ln(gl(q)))})}
-function open(){$('#kaPanel').classList.add('open');if(!started){started=1;add('Hi! Ask me anything about the projects.','b');}setTimeout(function(){inp.focus()},50)}
+function open(){$('#kaPanel').classList.add('open');if(!started){started=1;add(intro(),'b');}setTimeout(function(){inp.focus()},50)}
 $('#kaBtn').onclick=function(){$('#kaPanel').classList.contains('open')?$('#kaPanel').classList.remove('open'):open()};
-$('#kaX').onclick=function(){$('#kaPanel').classList.remove('open')};
-$('#kaBig').onclick=function(){$('#kaPanel').classList.toggle('big')};
+$('#kaX').onclick=function(){bigSet(false);$('#kaPanel').classList.remove('open')};
+function bigSet(on){var P=$('#kaPanel'),b=$('#kaBig');P.classList.toggle('big',on);b.textContent=on?'⤡':'⤢';b.title=on?'Exit full screen (Esc)':'Full screen';b.setAttribute('aria-label',b.title);document.body.style.overflow=on?'hidden':'';if(on)setTimeout(function(){inp.focus()},50)}
+$('#kaBig').onclick=function(){bigSet(!$('#kaPanel').classList.contains('big'))};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#kaPanel').classList.contains('big'))bigSet(false)});
 $('#kaNew').onclick=function(){box.innerHTML='';hist=[];lastP=null;started=0;$('#kaChips').innerHTML='';open()};
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$('#kaMic');
 if(!SR)mic.style.display='none';else{var rec=new SR();rec.lang='en-IN';rec.interimResults=false;rec.onresult=function(e){ask(e.results[0][0].transcript)};rec.onend=function(){mic.style.background='#fff'};mic.onclick=function(){try{mic.style.background='#fbe6e8';rec.start()}catch(x){}}}
